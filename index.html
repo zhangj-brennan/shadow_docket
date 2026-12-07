@@ -166,19 +166,12 @@
   table { max-width: 880px; min-width: 640px; table-layout: fixed; }
   col.c-expand { width: 26px; }
   col.c-case { width: 22%; }
-  col.c-docket { width: 92px; }
+  col.c-status { width: 92px; }
   col.c-topic { width: 15%; }
   col.c-ruled { width: 84px; }
   col.c-reason { width: 74px; }
   td.case { font-family: "BentonStrong"; }
-  td.docket, td.yn { white-space: nowrap; }
-  td.docket a {
-    font-family: "Benton";
-    color: black;
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 2px;
-  }
+  td.status-cell, td.yn { white-space: nowrap; }
   th.expand, td.expand { width: 1%; padding-right: 0; }
   tr.case-row { cursor: pointer; }
   tr.case-row.open td { border-bottom-color: transparent; }
@@ -202,8 +195,9 @@
   }
   .detail-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 12px 20px;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px 16px;
     margin: 0;
     padding: 12px 14px;
     background: #f4f4f4;
@@ -218,7 +212,7 @@
   .detail-grid dd { margin: 0; }
 
   /* Phones: drop the Issue column and show the issue as a full-width line
-     under each case's name, docket, topic and Yes/No values. */
+     under each case's name, status, topic and Yes/No values. */
   @media (max-width: 600px) {
     table { min-width: 0; }
     table, thead, tbody { display: block; }
@@ -237,7 +231,7 @@
     tr.case-row.open { border-bottom-color: transparent; }
     tr.detail, tr.detail td { display: block; }
     tbody tr[hidden] { display: none; }
-    .detail-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+    .detail-grid { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
   }
 </style>
 </head>
@@ -256,7 +250,7 @@
     <div class="search-module">
       <label class="filters-label" for="search">Search</label>
       <div class="search-row">
-        <input type="search" id="search" class="search-input" placeholder="Case, docket no., issue, judge…" autocomplete="off">
+        <input type="search" id="search" class="search-input" placeholder="Case, issue, topic…" autocomplete="off">
         <span class="search-count" id="search-count" aria-live="polite"></span>
       </div>
     </div>
@@ -276,7 +270,7 @@
       <colgroup>
         <col class="c-expand">
         <col class="c-case">
-        <col class="c-docket">
+        <col class="c-status">
         <col class="c-topic">
         <col class="c-issue">
         <col class="c-ruled">
@@ -286,7 +280,7 @@
         <tr>
           <th class="expand" aria-label="Details"></th>
           <th>Case Name</th>
-          <th>Docket No.</th>
+          <th>Status</th>
           <th>Topic</th>
           <th>Issue</th>
           <th>Ruled for Trump admin</th>
@@ -312,16 +306,10 @@
 
   // Columns shown in the expanded row (everything not already in the table)
   const DETAIL_FIELDS = [
-    "Status",
     "Date of Application",
     "Date of Decision",
     "Apparent Vote",
     "# of days with SCOTUS",
-    "District Court",
-    "District Judge",
-    "Appellate Court",
-    "Appellate Judges",
-    "Appellate Dissenters",
     "Application filed by federal government",
   ];
   const COLS = 7;
@@ -349,7 +337,7 @@
   }
 
   // The spreadsheet's Status values are inconsistent, so group them for the
-  // filter buttons. The expanded row still shows the original text.
+  // filter buttons and the Status column.
   const STATUS_ORDER = ["Decided", "Pending", "Withdrawn", "Denied as moot"];
   function statusGroup(status) {
     const s = (status || "").toLowerCase();
@@ -566,6 +554,7 @@
     complete: ({ data }) => {
       const tbody = document.getElementById("rows");
       const cases = data.filter(r => r["Case Name"]);
+      let prevStatus = "";
       const rows = cases.map(r => {
         const tr = document.createElement("tr");
         tr.className = "case-row";
@@ -580,7 +569,7 @@
         expand.appendChild(arrow);
         tr.appendChild(expand);
 
-        // Clicking anywhere on the row (except the docket link) toggles details.
+        // Clicking anywhere on the row toggles details.
         // Opening one case collapses any other open case (a details row that
         // holds search matches stays visible, as the search shows it).
         tr.addEventListener("click", e => {
@@ -601,18 +590,10 @@
 
         tr.appendChild(cell(r["Case Name"], "case"));
 
-        const docket = cell("", "docket");
-        if (r["Docket Link"]) {
-          const a = document.createElement("a");
-          a.href = r["Docket Link"];
-          a.target = "_blank";
-          a.rel = "noopener";
-          a.textContent = r["Docket No"];
-          docket.appendChild(a);
-        } else {
-          docket.textContent = r["Docket No"] || "";
-        }
-        tr.appendChild(docket);
+        // "[see above]" rows share the status of the case before them
+        const status = r["Status"] === "[see above]" ? prevStatus : statusGroup(r["Status"]);
+        prevStatus = status;
+        tr.appendChild(cell(status, "status-cell"));
 
         tr.appendChild(cell(r["Topic"]));
         tr.appendChild(cell(r["Legal Issue"], "issue"));
