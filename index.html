@@ -295,7 +295,8 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script>
-  const CSV_FILE = "Shadow Docket Tracker (last updated 10.23.2026) - APPLICATIONS.csv";
+  // Published Google Sheet (APPLICATIONS tab), exported as CSV
+  const CSV_FILE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRw2dPEBVo0FgWqoCX0RknZyjFE6sr4nlcEqXoe8L_hEbFd7MX8CbnHSfQrE2ywNVIyplUv-ssacMN/pub?gid=0&single=true&output=csv";
 
   function cell(text, className) {
     const td = document.createElement("td");
@@ -546,7 +547,7 @@
     sort();
   }
 
-  Papa.parse(encodeURI(CSV_FILE), {
+  Papa.parse(CSV_FILE, {
     download: true,
     header: true,
     skipEmptyLines: true,
@@ -608,7 +609,7 @@
     },
     error: err => {
       document.getElementById("status").textContent =
-        "Could not load the CSV (" + err.message + "). Open this page through a local web server, not as a file.";
+        "Could not load the data from Google Sheets (" + err.message + ").";
     }
   });
 </script>
