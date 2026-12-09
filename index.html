@@ -566,6 +566,10 @@
         if (/^https?:\/\//i.test(link)) {
           const a = document.createElement("a");
           a.href = link;
+          // When embedded in the Drupal post, open the link in the post
+          // itself: it points at an anchor on that page, so the post just
+          // scrolls there and the iframe is left as it is.
+          a.target = "_top";
           a.textContent = r["Case Name"];
           name.appendChild(a);
         } else {
