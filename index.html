@@ -164,19 +164,20 @@
   }
   /* Fixed layout so the <colgroup> widths are applied exactly */
   table { max-width: 880px; min-width: 640px; table-layout: fixed; }
-  col.c-expand { width: 26px; }
-  col.c-case { width: 22%; }
+  col.c-case { width: 24%; }
   col.c-status { width: 92px; }
   col.c-topic { width: 15%; }
   col.c-ruled { width: 84px; }
   col.c-reason { width: 74px; }
   td.case { font-family: "BentonStrong"; }
+  td.case a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
   td.status-cell, td.yn { white-space: nowrap; }
-  th.expand, td.expand { width: 1%; padding-right: 0; }
   tr.case-row { cursor: pointer; }
   tr.case-row.open td { border-bottom-color: transparent; }
+  /* Expand arrow, under the case name */
   .arrow {
     display: block;
+    margin-top: 6px;
     width: 16px;
     height: 16px;
     padding: 0;
@@ -193,33 +194,23 @@
     padding: 0 0 16px;
     border-bottom: 1px solid var(--div-mid);
   }
-  /* Grey box holding the short facts in one row, then the longer
-     write-ups (from the CASE DETAILS tab) stacked full width below. */
-  .detail-panel {
-    padding: 12px 14px;
-    background: #f4f4f4;
-  }
   .detail-grid {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
     gap: 12px 16px;
     margin: 0;
+    padding: 12px 14px;
+    background: #f4f4f4;
   }
-  .detail-long {
-    display: grid;
-    gap: 12px;
-    margin: 12px 0 0;
-  }
-  .detail-grid dt, .detail-long dt {
+  .detail-grid dt {
     font-family: "BentonStrong";
     font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     margin-bottom: 2px;
   }
-  .detail-grid dd, .detail-long dd { margin: 0; }
-  .detail-long a { color: inherit; text-decoration: underline; }
+  .detail-grid dd { margin: 0; }
 
   /* Phones: drop the Issue column and show the issue as a full-width line
      under each case's name, status, topic and Yes/No values. */
@@ -230,13 +221,12 @@
     th { position: static; }
     thead tr, tr.case-row {
       display: grid;
-      grid-template-columns: 20px minmax(0, 1.3fr) 66px minmax(0, 1fr) 40px 46px;
+      grid-template-columns: minmax(0, 1.3fr) 66px minmax(0, 1fr) 40px 46px;
     }
     th, td { padding: 8px 6px; }
-    th.expand, td.expand { width: auto; padding-right: 0; }
-    thead th:nth-child(5) { display: none; }
+    thead th:nth-child(4) { display: none; }
     tr.case-row > td { grid-row: 1; border-bottom: 0; }
-    tr.case-row > td.issue { grid-row: 2; grid-column: 2 / -1; padding-top: 0; }
+    tr.case-row > td.issue { grid-row: 2; grid-column: 1 / -1; padding-top: 0; }
     tr.case-row { border-bottom: 1px solid var(--div-mid); }
     tr.case-row.open { border-bottom-color: transparent; }
     tr.detail, tr.detail td { display: block; }
@@ -278,7 +268,6 @@
   <div class="table-wrap">
     <table>
       <colgroup>
-        <col class="c-expand">
         <col class="c-case">
         <col class="c-status">
         <col class="c-topic">
@@ -288,7 +277,6 @@
       </colgroup>
       <thead>
         <tr>
-          <th class="expand" aria-label="Details"></th>
           <th>Case Name</th>
           <th>Status</th>
           <th>Topic</th>
@@ -307,8 +295,6 @@
 <script>
   // Published Google Sheet (APPLICATIONS tab), exported as CSV
   const CSV_FILE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRw2dPEBVo0FgWqoCX0RknZyjFE6sr4nlcEqXoe8L_hEbFd7MX8CbnHSfQrE2ywNVIyplUv-ssacMN/pub?gid=0&single=true&output=csv";
-  // CASE DETAILS tab of the same sheet
-  const DETAILS_CSV_FILE = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSRw2dPEBVo0FgWqoCX0RknZyjFE6sr4nlcEqXoe8L_hEbFd7MX8CbnHSfQrE2ywNVIyplUv-ssacMN/pub?gid=2030205034&single=true&output=csv";
 
   function cell(text, className) {
     const td = document.createElement("td");
@@ -325,48 +311,14 @@
     "# of days with SCOTUS",
     "Application filed by federal government",
   ];
-  const COLS = 7;
+  const COLS = 6;
 
-  // Longer write-ups from the CASE DETAILS tab, shown full width under the
-  // short facts. Each value is HTML with links, italics and line breaks.
-  const LONG_FIELDS = [
-    ["Note", "Note"],
-    ["Concurrences and Dissents", "Concurrences and dissents"],
-    ["Commentary", "Commentary about the shadow docket"],
-    ["Case History", "Case history"],
-  ];
-
-  // Copies only links (http/https), italics and line breaks from the
-  // sheet's HTML; everything else is kept as plain text.
-  function safeHtml(html) {
-    const src = new DOMParser().parseFromString(html, "text/html").body;
-    const out = document.createDocumentFragment();
-    (function copy(from, to) {
-      from.childNodes.forEach(n => {
-        if (n.nodeType === Node.TEXT_NODE) return to.append(n.nodeValue);
-        if (n.nodeType !== Node.ELEMENT_NODE) return;
-        const tag = n.tagName.toLowerCase();
-        if (tag === "br") return to.append(document.createElement("br"));
-        let el = null;
-        if (tag === "em" || tag === "i") el = document.createElement("em");
-        if (tag === "a" && /^https?:\/\//i.test(n.getAttribute("href") || "")) {
-          el = document.createElement("a");
-          el.href = n.getAttribute("href");
-        }
-        if (el) { copy(n, el); to.append(el); } else copy(n, to);
-      });
-    })(src, out);
-    return out;
-  }
-
-  function buildDetail(r, extra) {
+  function buildDetail(r) {
     const tr = document.createElement("tr");
     tr.className = "detail";
     tr.hidden = true;
     const td = document.createElement("td");
     td.colSpan = COLS;
-    const panel = document.createElement("div");
-    panel.className = "detail-panel";
     const dl = document.createElement("dl");
     dl.className = "detail-grid";
     DETAIL_FIELDS.forEach(f => {
@@ -378,73 +330,9 @@
       div.append(dt, dd);
       dl.appendChild(div);
     });
-    panel.appendChild(dl);
-
-    const long = LONG_FIELDS.filter(([key]) => extra && extra[key]);
-    if (long.length) {
-      const ll = document.createElement("dl");
-      ll.className = "detail-long";
-      long.forEach(([key, label]) => {
-        const div = document.createElement("div");
-        const dt = document.createElement("dt");
-        dt.textContent = label;
-        const dd = document.createElement("dd");
-        dd.append(safeHtml(extra[key]));
-        div.append(dt, dd);
-        ll.appendChild(div);
-      });
-      panel.appendChild(ll);
-    }
-
-    td.appendChild(panel);
+    td.appendChild(dl);
     tr.appendChild(td);
     return tr;
-  }
-
-  // ---- Matching CASE DETAILS rows to APPLICATIONS rows ----
-  // The two tabs share no ID column, so rows are matched by case name.
-  // Names are compared without punctuation or "(consolidated …)" notes, and a
-  // detail row is also filed under each case it is consolidated with. When
-  // several cases share a name, the decision date (or a withdrawn status)
-  // picks the right one.
-  function nameKey(name) {
-    return (name || "").toLowerCase()
-      .replace(/dep't/g, "department")
-      .replace(/\(.*/, "")
-      .replace(/[^a-z0-9]+/g, " ")
-      .trim();
-  }
-
-  function indexDetails(details) {
-    const index = new Map();
-    details.forEach(d => {
-      const names = [d["Case Name"]];
-      const m = (d["Case Name"] || "").match(/\(consolidated with (.*)\)/);
-      if (m) names.push(...m[1].split(/,\s*(?:and\s+)?|\s+and\s+/));
-      // Show the extra note only when it adds to the decision date shown
-      // above, e.g. "The Court ordered oral arguments…"
-      const note = (d["Decision Note"] || "").replace(/^Decided [A-Z][a-z]+ \d{1,2}, \d{4};?\s*/, "");
-      d["Note"] = /^[a-z]/.test(note) ? note[0].toUpperCase() + note.slice(1) : "";
-      names.forEach(n => {
-        const k = nameKey(n);
-        if (!index.has(k)) index.set(k, []);
-        index.get(k).push(d);
-      });
-    });
-    return index;
-  }
-
-  function findDetails(index, r) {
-    let found = index.get(nameKey(r["Case Name"])) || [];
-    if (found.length > 1) {
-      const decided = parseDate(r["Date of Decision"]);
-      const withdrawn = /withdrawn/i.test(r["Status"] || "");
-      found =
-        found.filter(d => parseDate(d["Decision Note"]) === decided).concat(
-        found.filter(d => withdrawn && /^Status:/.test(d["Decision Note"])),
-        found);
-    }
-    return found[0] || null;
   }
 
   // The spreadsheet's Status values are inconsistent, so group them for the
@@ -657,44 +545,39 @@
     sort();
   }
 
-  function loadCsv(url) {
-    return new Promise((resolve, reject) =>
-      Papa.parse(url, {
-        download: true,
-        header: true,
-        skipEmptyLines: true,
-        transformHeader: h => h.trim(),
-        complete: ({ data }) => resolve(data),
-        error: reject,
-      }));
-  }
-
-  // The case details are extra: if that tab fails to load, the table still
-  // shows, just without the longer write-ups.
-  Promise.all([
-    loadCsv(CSV_FILE),
-    loadCsv(DETAILS_CSV_FILE).catch(err => {
-      console.warn("Could not load case details:", err);
-      return [];
-    }),
-  ]).then(([data, details]) => {
+  Papa.parse(CSV_FILE, {
+    download: true,
+    header: true,
+    skipEmptyLines: true,
+    transformHeader: h => h.trim(),
+    complete: ({ data }) => {
       const tbody = document.getElementById("rows");
       const cases = data.filter(r => r["Case Name"]);
-      const detailIndex = indexDetails(details);
       let prevStatus = "";
       const rows = cases.map(r => {
         const tr = document.createElement("tr");
         tr.className = "case-row";
-        const detail = buildDetail(r, findDetails(detailIndex, r));
+        const detail = buildDetail(r);
 
-        const expand = cell("", "expand");
+        // Case name, linked to its write-up when the sheet's Link column has
+        // one, with the expand arrow underneath
+        const name = cell("", "case");
+        const link = (r["Link"] || "").trim();
+        if (/^https?:\/\//i.test(link)) {
+          const a = document.createElement("a");
+          a.href = link;
+          a.textContent = r["Case Name"];
+          name.appendChild(a);
+        } else {
+          name.textContent = r["Case Name"];
+        }
         const arrow = document.createElement("button");
         arrow.className = "arrow";
         arrow.textContent = "▶︎"; // ︎ keeps it a plain glyph, not an emoji
         arrow.setAttribute("aria-expanded", "false");
         arrow.setAttribute("aria-label", "Show details for " + r["Case Name"]);
-        expand.appendChild(arrow);
-        tr.appendChild(expand);
+        name.appendChild(arrow);
+        tr.appendChild(name);
 
         // Clicking anywhere on the row toggles details.
         // Opening one case collapses any other open case (a details row that
@@ -715,8 +598,6 @@
           arrow.setAttribute("aria-expanded", open);
         });
 
-        tr.appendChild(cell(r["Case Name"], "case"));
-
         // "[see above]" rows share the status of the case before them
         const status = r["Status"] === "[see above]" ? prevStatus : statusGroup(r["Status"]);
         prevStatus = status;
@@ -732,9 +613,11 @@
       buildFilters(cases, rows);
       setupSort(cases, rows);
       document.getElementById("status").remove();
-  }).catch(err => {
+    },
+    error: err => {
       document.getElementById("status").textContent =
         "Could not load the data from Google Sheets (" + err.message + ").";
+    }
   });
 </script>
 </body>
