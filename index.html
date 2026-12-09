@@ -8,14 +8,16 @@
 <style>
   /* The page fills the window: title and filters on top, and the table
      takes the rest of the height and scrolls inside its own box, so the
-     page itself never scrolls (in the Drupal iframe too). */
+     page itself never scrolls (in the Drupal iframe too). The content
+     stays 880px wide and centered, but the scrolling box spans the full
+     window width, so scrolling over the side margins scrolls the table. */
   html, body { overflow: hidden; }
   #container {
     display: flex;
     flex-direction: column;
     height: 100%;
     margin: 0;
-    padding: 10px 16px 0;
+    padding: 10px 0 0;
   }
   #title { max-width: none; padding-top: 6px; }
   #title h1 { line-height: 1.2; }
@@ -137,12 +139,19 @@
   @media (max-width: 600px) {
     .filter-panels { grid-template-columns: 1fr; gap: 20px; }
   }
-  .sticky-top { flex: none; padding-bottom: 20px; }
+  .sticky-top {
+    flex: none;
+    width: 100%;
+    max-width: calc(880px + 32px); /* 880px of content plus the 16px gutters */
+    margin: 0 auto;
+    padding: 0 16px 20px;
+  }
   /* The scrolling box; the column headers stick to its top */
   .table-wrap {
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
+    padding: 0 16px;
   }
   table {
     border-collapse: collapse;
@@ -173,7 +182,7 @@
     border-bottom: 1px solid var(--div-mid);
   }
   /* Fixed layout so the <colgroup> widths are applied exactly */
-  table { min-width: 640px; table-layout: fixed; }
+  table { max-width: 880px; min-width: 640px; margin: 0 auto; table-layout: fixed; }
   col.c-case { width: 24%; }
   col.c-status { width: 92px; }
   col.c-topic { width: 15%; }
