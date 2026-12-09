@@ -6,10 +6,16 @@
 <title>Shadow Docket Tracker</title>
 <link rel="stylesheet" href="style.css">
 <style>
+  /* The page fills the window: title and filters on top, and the table
+     takes the rest of the height and scrolls inside its own box, so the
+     page itself never scrolls (in the Drupal iframe too). */
+  html, body { overflow: hidden; }
   #container {
-    max-width: calc(880px + 32px); /* 880px of content plus the 16px gutters, centered */
-    margin: 10px auto;
-    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin: 0;
+    padding: 10px 16px 0;
   }
   #title { max-width: none; padding-top: 6px; }
   #title h1 { line-height: 1.2; }
@@ -131,9 +137,12 @@
   @media (max-width: 600px) {
     .filter-panels { grid-template-columns: 1fr; gap: 20px; }
   }
+  .sticky-top { flex: none; padding-bottom: 20px; }
+  /* The scrolling box; the column headers stick to its top */
   .table-wrap {
-    margin-top: 20px;
-    overflow-x: auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
   }
   table {
     border-collapse: collapse;
@@ -155,6 +164,7 @@
     background: var(--bg);
     position: sticky;
     top: 0;
+    z-index: 1;
   }
   td {
     text-align: left;
@@ -163,7 +173,7 @@
     border-bottom: 1px solid var(--div-mid);
   }
   /* Fixed layout so the <colgroup> widths are applied exactly */
-  table { max-width: 880px; min-width: 640px; table-layout: fixed; }
+  table { min-width: 640px; table-layout: fixed; }
   col.c-case { width: 24%; }
   col.c-status { width: 92px; }
   col.c-topic { width: 15%; }
@@ -237,6 +247,7 @@
 </head>
 <body>
 <div id="container">
+  <div class="sticky-top" id="sticky-top">
   <div id="title">
     <h1>Shadow Docket Tracker</h1>  </div>
 
@@ -263,6 +274,7 @@
         <option value="decision-asc">Decision date, ascending</option>
       </select>
     </div>
+  </div>
   </div>
 
   <div class="table-wrap">
