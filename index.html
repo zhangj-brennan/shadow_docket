@@ -190,9 +190,18 @@
   col.c-topic { width: 15%; }
   col.c-ruled { width: 84px; }
   col.c-reason { width: 74px; }
+  /* Footnote under the table, same width as the table */
+  .table-note {
+    max-width: 880px;
+    margin: 12px auto 20px;
+    padding: 0 10px;
+    font-family: "Benton";
+    font-size: 11px;
+    line-height: 1.4;
+  }
   td.case { font-family: "BentonStrong"; }
   td.case a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
-  td.status-cell, td.yn { white-space: nowrap; }
+  td.yn { white-space: nowrap; }
   tr.case-row { cursor: pointer; }
   tr.case-row.open td { border-bottom-color: transparent; }
   /* Expand arrow, under the case name */
@@ -311,6 +320,7 @@
       <tbody id="rows"></tbody>
     </table>
     <div class="status" id="status">Loading…</div>
+    <p class="table-note">*The Supreme Court did not provide a written explanation when it issued its decision, but it later granted a motion for clarification with a very brief explanation.</p>
   </div>
 </div>
 
@@ -332,7 +342,7 @@
     "Date of Decision",
     "Apparent Vote",
     "# of days with SCOTUS",
-    "Application filed by federal government",
+    "Docket #",
   ];
   const COLS = 6;
 
@@ -347,7 +357,7 @@
     DETAIL_FIELDS.forEach(f => {
       const div = document.createElement("div");
       const dt = document.createElement("dt");
-      dt.textContent = f === "Application filed by federal government" ? "Application #" : f;
+      dt.textContent = f;
       const dd = document.createElement("dd");
       dd.textContent = r[f] || "--";
       div.append(dt, dd);
